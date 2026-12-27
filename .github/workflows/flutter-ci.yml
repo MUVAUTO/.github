@@ -6,25 +6,44 @@ on:
       flutter_version:
         required: false
         type: string
-        default: '3.32.x'
+        default: '3.47.9'
       run_tests:
         required: false
         type: boolean
         default: true
+      setup_command:
+        description: Comando do próprio repo, rodado antes da análise (ex. criar um arquivo ignorado pelo git)
+        required: false
+        type: string
+        default: ''
+    secrets:
+      MUVAUTO_SSH_PRIVATE_KEY:
+        description: >-
+          Deploy keys de leitura dos pacotes privados, uma após a outra. O
+          comentário de cada chave é a URL do repo. Dispensável para quem não
+          depende de pacote privado.
+        required: false
 
 jobs:
   analyze-and-test:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+    env:
+      HAS_SSH_KEY: ${{ secrets.MUVAUTO_SSH_PRIVATE_KEY != '' }}
 
     steps:
       - uses: actions/checkout@v4
 
       - name: Setup SSH for private MUVAUTO packages
+        if: ${{ env.HAS_SSH_KEY == 'true' }}
         uses: webfactory/ssh-agent@v0.9.0
         with:
           ssh-private-key: ${{ secrets.MUVAUTO_SSH_PRIVATE_KEY }}
 
       - name: Add GitHub to known hosts
+        if: ${{ env.HAS_SSH_KEY == 'true' }}
         run: ssh-keyscan github.com >> ~/.ssh/known_hosts
 
       - name: Setup Flutter
@@ -36,6 +55,10 @@ jobs:
 
       - name: Install dependencies
         run: flutter pub get
+
+      - name: Repo setup
+        if: ${{ inputs.setup_command != '' }}
+        run: ${{ inputs.setup_command }}
 
       - name: Analyze
         run: dart analyze --fatal-infos

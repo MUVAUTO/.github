@@ -9,7 +9,7 @@ Repositório central de infraestrutura compartilhada do ecossistema MuvAuto.
 | Workflow | Descrição | Como usar |
 |----------|-----------|-----------|
 | `flutter-ci.yml` | Analyze + test com SSH para repos privados | `uses: MUVAUTO/.github/.github/workflows/flutter-ci.yml@main` |
-| `doc-sync.yml` | Atualiza docs automaticamente via Claude após merge | `uses: MUVAUTO/.github/.github/workflows/doc-sync.yml@main` |
+| `doc-sync.yml` | Desligado: `MUVAUTO/docs` foi arquivado. Não usar em repos novos | — |
 
 ### `hooks/` — Git Hooks Locais
 
@@ -27,15 +27,18 @@ Repositório central de infraestrutura compartilhada do ecossistema MuvAuto.
 
 ---
 
-## Secrets Necessários (org-level)
+## Secret Necessário (por repo)
 
-Configure em **github.com/organizations/MUVAUTO/settings/secrets/actions**:
+No plano Free, secret de organização não chega a repo privado. Por isso o secret
+é cadastrado em cada repo que depende de pacote privado:
 
 | Secret | Descrição |
 |--------|-----------|
-| `MUVAUTO_SSH_PRIVATE_KEY` | Chave SSH com acesso de leitura aos repos privados |
-| `ANTHROPIC_API_KEY` | API key Anthropic para o workflow `doc-sync` |
-| `MUVAUTO_DOCS_PAT` | PAT com `repo` scope para abrir PRs em `MUVAUTO/docs` |
+| `MUVAUTO_SSH_PRIVATE_KEY` | Deploy keys **só de leitura** dos pacotes que o repo usa, uma após a outra |
+
+Uma deploy key vale para um repo só. O comentário de cada chave precisa ser a URL
+do pacote (ex. `git@github.com:MUVAUTO/muv-auto-core.git`): é assim que o
+workflow escolhe a chave certa. Repo sem dependência privada não precisa do secret.
 
 ---
 
@@ -71,11 +74,7 @@ on:
 jobs:
   ci:
     uses: MUVAUTO/.github/.github/workflows/flutter-ci.yml@main
-    secrets: inherit
-
-  doc-sync:
-    uses: MUVAUTO/.github/.github/workflows/doc-sync.yml@main
-    secrets: inherit
-    with:
-      repo_name: dashboard   # troque pelo nome do seu repo
+    # Só para quem usa pacote privado:
+    secrets:
+      MUVAUTO_SSH_PRIVATE_KEY: ${{ secrets.MUVAUTO_SSH_PRIVATE_KEY }}
 ```
